@@ -24,6 +24,7 @@ class Options:
     labels_as: str = "tags"  # "tags" or "folders"
     include_trashed: bool = False
     skip_archived: bool = False
+    import_tag: str | None = None  # extra tag on every note; never used for folders
 
 
 @dataclass
@@ -77,7 +78,8 @@ def plan_export(notes: list[Note], options: Options) -> ExportPlan:
             zip_path = f"{prefix}{stem} {n}.md"
         taken.add(zip_path.lower())
 
-        markdown, used = convert(note, asset_prefix=("../" if folder else "") + "assets/")
+        markdown, used = convert(note, asset_prefix=("../" if folder else "") + "assets/",
+                                 extra_tags=(options.import_tag,) if options.import_tag else ())
         for att in used:
             name = asset_name(att)
             if plan.assets.setdefault(name, att.path) != att.path:

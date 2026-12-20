@@ -72,6 +72,13 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(paths(plan), {"archive label/Shopping ideas.md", "Work note.md"})
 
 
+    def test_import_tag_does_not_pick_label_folder(self):
+        note = next(n for n in notes() if n.source.stem == "plain")
+        plan = plan_export([note], Options(labels_as="folders", import_tag="Imported"))
+        self.assertEqual(paths(plan), {"Shopping ideas.md"})
+        self.assertIn("Tags: #Imported", plan.entries[0].markdown)
+
+
 class WriteZipTest(unittest.TestCase):
     def test_old_attachment_dates_and_file_mode(self):
         with tempfile.TemporaryDirectory() as d:

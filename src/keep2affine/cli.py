@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from datetime import datetime
 from pathlib import Path
 
 from . import __version__
@@ -23,6 +24,8 @@ def _args(argv: list[str] | None) -> argparse.Namespace:
                    help="labels as a Tags: line (default) or also a folder per first label")
     p.add_argument("--include-trashed", action="store_true", help="also export trashed notes")
     p.add_argument("--skip-archived", action="store_true", help="leave out archived notes")
+    p.add_argument("--no-import-tag", action="store_true",
+                   help="do not add the 'Imported from Google Keep - <time>' tag")
     p.add_argument("--dry-run", action="store_true", help="print the summary, write nothing")
     p.add_argument("--verbose", action="store_true", help="list every note and its zip path")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -44,7 +47,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     parsed = parse_keep_dir(keep_dir)
-    options = Options(args.labels_as, args.include_trashed, args.skip_archived)
+    # One timestamp per run, so every note from this import shares the same tag.
+    import_tag = None if args.no_import_tag else (
+        f"Imported from Google Keep - {datetime.now():%Y-%m-%d-%H%M}")
+    options = Options(args.labels_as, args.include_trashed, args.skip_archived, import_tag)
     plan = plan_export(parsed.notes, options)
 
     if args.verbose:

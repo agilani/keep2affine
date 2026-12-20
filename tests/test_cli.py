@@ -68,6 +68,21 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("error: could not write", err)
 
+    def test_import_tag_added_to_every_note_by_default(self):
+        with tempfile.TemporaryDirectory() as d:
+            run(SAMPLE_KEEP, "-o", str(Path(d, "o.zip")))
+            zf = zipfile.ZipFile(Path(d, "o.zip"))
+            docs = [zf.read(n).decode() for n in zf.namelist() if n.endswith(".md")]
+        pattern = r"#Imported-from-Google-Keep-\d{4}-\d{2}-\d{2}-\d{4}\b"
+        self.assertTrue(docs and all(re.search(pattern, md) for md in docs))
+
+    def test_no_import_tag_flag(self):
+        with tempfile.TemporaryDirectory() as d:
+            run(SAMPLE_KEEP, "-o", str(Path(d, "o.zip")), "--no-import-tag")
+            zf = zipfile.ZipFile(Path(d, "o.zip"))
+            docs = [zf.read(n).decode() for n in zf.namelist() if n.endswith(".md")]
+        self.assertFalse(any("Imported-from-Google-Keep" in md for md in docs))
+
     def test_refuses_output_inside_input(self):
         code, _, err = run(SAMPLE_KEEP, "-o", SAMPLE_KEEP / "out.zip")
         self.assertEqual(code, 1)

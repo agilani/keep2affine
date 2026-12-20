@@ -85,11 +85,18 @@ def _heading(title: str) -> str:
     return "# " + re.sub(r"(#+)$", r"\\\1", title)
 
 
-def convert(note: Note, asset_prefix: str = "assets/") -> tuple[str, list[Attachment]]:
+def _tag(label: str) -> str:
+    # Tags cannot hold spaces; join words with single dashes ("A - B" -> "A-B").
+    return "#" + re.sub(r"-{2,}", "-", "-".join(label.split()))
+
+
+def convert(note: Note, asset_prefix: str = "assets/",
+            extra_tags: tuple[str, ...] = ()) -> tuple[str, list[Attachment]]:
     """Return the note's Markdown and the attachments it links to."""
     meta = [f"Created: {_date(note.created)}", f"Edited: {_date(note.edited)}"]
-    if note.labels:
-        meta.append("Tags: " + " ".join("#" + "-".join(label.split()) for label in note.labels))
+    tags = [*note.labels, *extra_tags]
+    if tags:
+        meta.append("Tags: " + " ".join(_tag(label) for label in tags))
     if note.pinned:
         meta.append("Pinned: true")
 
