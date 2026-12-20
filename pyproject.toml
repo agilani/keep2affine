@@ -8,6 +8,8 @@ version = "0.1.0"
 description = "Convert a Google Keep Takeout export into a Markdown zip that AFFiNE can import"
 readme = "README.md"
 requires-python = ">=3.10"
+license = { text = "MIT" }
+classifiers = ["License :: OSI Approved :: MIT License"]
 dependencies = []
 
 [project.scripts]

@@ -93,3 +93,7 @@ python3 -m unittest discover -s tests
 ```
 
 `examples/Takeout/Keep/` is a fake export used by the tests. Never commit a real export.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

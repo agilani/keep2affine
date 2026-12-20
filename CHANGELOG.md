@@ -4,6 +4,7 @@
 
 - Every note gets an `Imported from Google Keep` tag; `--no-import-tag` turns it off.
 - Tags with " - " in them now use a single dash.
+- Licensed under MIT (replaces the GPL-3.0 file from the GitHub initial commit).
 
 ## 0.1.0 - 2026-12-20
 
