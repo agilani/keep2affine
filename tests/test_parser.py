@@ -78,6 +78,19 @@ class ParseEdgeCasesTest(unittest.TestCase):
             note = parse_keep_dir(Path(d)).notes[0]
         self.assertEqual(note.created, note.edited)
 
+    def test_attachment_outside_keep_dir_is_not_resolved(self):
+        with tempfile.TemporaryDirectory() as root:
+            keep = Path(root, "Keep")
+            keep.mkdir()
+            Path(root, "secret.txt").write_text("s")
+            Path(keep, "link.txt").symlink_to(Path(root, "secret.txt"))
+            names = ["../secret.txt", str(Path(root, "secret.txt")), "link.txt", "../secret.jpeg"]
+            self.write(keep, "n.json", {"title": "t", "userEditedTimestampUsec": 1,
+                                        "attachments": [{"filePath": n, "mimetype": "text/plain"}
+                                                        for n in names]})
+            note = parse_keep_dir(keep).notes[0]
+        self.assertEqual([a.path for a in note.attachments], [None] * 4)
+
     def test_wrong_typed_field_is_invalid_not_crash(self):
         with tempfile.TemporaryDirectory() as d:
             self.write(d, "n.json", {"title": "t", "userEditedTimestampUsec": 1, "labels": "oops"})

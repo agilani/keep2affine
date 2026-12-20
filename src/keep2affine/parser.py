@@ -63,13 +63,22 @@ def _usec(value: int) -> datetime:
     return EPOCH + timedelta(microseconds=value)
 
 
+def _is_local_file(path: Path) -> bool:
+    return path.is_file() and not path.is_symlink()
+
+
 def _resolve_attachment(keep_dir: Path, name: str) -> Path | None:
+    # Only plain file names inside the Keep folder: a crafted JSON must not
+    # pull other files (../x, /abs/x, symlinks) into the export.
+    if not name or Path(name).name != name or name in (".", ".."):
+        return None
     path = keep_dir / name
-    if path.is_file():
+    if _is_local_file(path):
         return path
     # Takeout sometimes writes "x.jpeg" in the JSON while the file is "x.jpg".
     stem = Path(name).stem
-    matches = sorted(p for p in keep_dir.glob(f"{stem}.*") if p.suffix != ".json")
+    matches = sorted(p for p in keep_dir.iterdir()
+                     if p.stem == stem and p.suffix != ".json" and _is_local_file(p))
     return matches[0] if matches else None
 
 
