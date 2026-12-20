@@ -1,0 +1,22 @@
+{
+ "color": "DEFAULT",
+ "isTrashed": false,
+ "isPinned": false,
+ "isArchived": false,
+ "title": "Groceries",
+ "textContent": "",
+ "userEditedTimestampUsec": 1715428800000000,
+ "createdTimestampUsec": 1709380800123456,
+ "listContent": [
+  {
+   "textHtml": "milk",
+   "text": "milk",
+   "isChecked": true
+  },
+  {
+   "textHtml": "eggs",
+   "text": "eggs",
+   "isChecked": false
+  }
+ ]
+}

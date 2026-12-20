@@ -1,0 +1,11 @@
+{
+ "color": "DEFAULT",
+ "isTrashed": true,
+ "isPinned": false,
+ "isArchived": false,
+ "title": "Old junk",
+ "textContent": "bin me",
+ "userEditedTimestampUsec": 1715428800000000,
+ "createdTimestampUsec": 1709380800123456,
+ "textContentHtml": "<p>x</p>"
+}

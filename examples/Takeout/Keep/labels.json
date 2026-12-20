@@ -1,0 +1,19 @@
+{
+ "color": "DEFAULT",
+ "isTrashed": false,
+ "isPinned": false,
+ "isArchived": false,
+ "title": "Work note",
+ "textContent": "Labelled",
+ "userEditedTimestampUsec": 1715428800000000,
+ "createdTimestampUsec": 1709380800123456,
+ "labels": [
+  {
+   "name": "Work"
+  },
+  {
+   "name": "Side Project"
+  }
+ ],
+ "textContentHtml": "<p>x</p>"
+}

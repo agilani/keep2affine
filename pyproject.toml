@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "keep2affine"
+version = "0.1.0"
+description = "Convert a Google Keep Takeout export into a Markdown zip that AFFiNE can import"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+keep2affine = "keep2affine.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
