@@ -1,0 +1,8 @@
+.superpowers/
+.remember/
+__pycache__/
+*.pyc
+*.zip
+.venv/
+dist/
+*.egg-info/
