@@ -91,6 +91,12 @@ class ParseEdgeCasesTest(unittest.TestCase):
             note = parse_keep_dir(keep).notes[0]
         self.assertEqual([a.path for a in note.attachments], [None] * 4)
 
+    def test_out_of_range_timestamp_is_invalid_not_crash(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.write(d, "n.json", {"title": "t", "userEditedTimestampUsec": 10**18})
+            result = parse_keep_dir(Path(d))
+        self.assertEqual(len(result.invalid), 1)
+
     def test_wrong_typed_field_is_invalid_not_crash(self):
         with tempfile.TemporaryDirectory() as d:
             self.write(d, "n.json", {"title": "t", "userEditedTimestampUsec": 1, "labels": "oops"})

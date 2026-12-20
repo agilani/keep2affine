@@ -12,6 +12,10 @@ from pathlib import Path
 from .convert import asset_name, convert, note_title, sanitize_filename
 from .parser import Note
 
+# The zip format stores dates as DOS dates, which only cover these years.
+ZIP_MIN_DATE = (1980, 1, 1, 0, 0, 0)
+ZIP_MAX_DATE = (2107, 12, 31, 23, 59, 58)
+
 
 @dataclass
 class Options:
@@ -86,7 +90,8 @@ def write_zip(plan: ExportPlan, out_path: Path) -> None:
             for name, source in sorted(plan.assets.items()):
                 zf.write(source, f"assets/{name}")
             for entry in plan.entries:
-                stamp = max(entry.edited.astimezone().timetuple()[:6], (1980, 1, 1, 0, 0, 0))
+                stamp = entry.edited.astimezone().timetuple()[:6]
+                stamp = min(max(stamp, ZIP_MIN_DATE), ZIP_MAX_DATE)
                 info = zipfile.ZipInfo(entry.zip_path, date_time=stamp)
                 info.compress_type = zipfile.ZIP_DEFLATED
                 zf.writestr(info, entry.markdown.encode("utf-8"))

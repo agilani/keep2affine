@@ -78,6 +78,14 @@ class WriteZipTest(unittest.TestCase):
         entry = next(e for e in plan.entries if e.zip_path == "Groceries.md")
         self.assertEqual(info.date_time, entry.edited.astimezone().timetuple()[:6])
 
+    def test_dates_beyond_zip_range_are_clamped(self):
+        note = next(n for n in notes() if n.title == "Groceries")
+        future = note.edited.replace(year=2200)
+        plan = plan_export([dataclasses.replace(note, edited=future)], Options())
+        with tempfile.TemporaryDirectory() as d:
+            write_zip(plan, Path(d, "out.zip"))
+            self.assertEqual(zipfile.ZipFile(Path(d, "out.zip")).getinfo("Groceries.md").date_time[0], 2107)
+
     def test_input_folder_untouched(self):
         before = snapshot(SAMPLE_KEEP)
         with tempfile.TemporaryDirectory() as d:

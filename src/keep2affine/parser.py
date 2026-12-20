@@ -139,7 +139,7 @@ def parse_keep_dir(keep_dir: Path) -> ParseResult:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
             note = _parse_note(path, data, keep_dir, result.warnings)
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError, OverflowError) as exc:
             result.invalid.append((path, str(exc)))
             continue
         unknown |= data.keys() - KNOWN_FIELDS

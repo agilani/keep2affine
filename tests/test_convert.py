@@ -1,3 +1,4 @@
+import dataclasses
 import unittest
 from pathlib import Path
 
@@ -82,7 +83,27 @@ class FileNameTest(unittest.TestCase):
 
     def test_asset_name_has_no_spaces(self):
         att = Attachment("my photo.jpg", "image/jpeg", Path("/x/my photo.jpg"))
-        self.assertEqual(asset_name(att), "my_photo.jpg")
+        self.assertNotIn(" ", asset_name(att))
+        self.assertTrue(asset_name(att).endswith(".jpg"))
+
+    def test_asset_name_keeps_clean_names(self):
+        att = Attachment("1a2b.jpg", "image/jpeg", Path("/x/1a2b.jpg"))
+        self.assertEqual(asset_name(att), "1a2b.jpg")
+
+    def test_asset_names_stay_distinct_after_sanitizing(self):
+        names = {asset_name(Attachment(n, "image/png", Path("/x", n)))
+                 for n in ["😀.png", "🎉.png", "a b.png", "a_b.png"]}
+        self.assertEqual(len(names), 4)
+
+
+class EscapeTest(unittest.TestCase):
+    def body(self, text):
+        note = dataclasses.replace(NOTES["plain"], text=text)
+        return convert(note)[0].split("\n\n")[2:]
+
+    def test_code_fences_and_html_blocks_escaped(self):
+        self.assertEqual(self.body("```\nx\n~~~\n<div>\na < b"),
+                         ["\\```", "x", "\\~~~", "\\<div>", "a < b\n"])
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 from pathlib import Path
 
@@ -11,8 +12,10 @@ TITLE_MAX = 60
 FILENAME_MAX = 110  # leaves room for " 999.md" under 120 chars
 
 # Line starts that Markdown would read as structure: heading, quote, bullet,
-# numbered item, thematic break.
-_BLOCK_START = re.compile(r"#{1,6}(?=\s|$)|>|[-*+](?=\s|$)|\d+(?=[.)](?:\s|$))|[-*_]{3,}\s*$")
+# numbered item, thematic break, code fence, HTML block.
+_BLOCK_START = re.compile(
+    r"#{1,6}(?=\s|$)|>|[-*+](?=\s|$)|\d+(?=[.)](?:\s|$))|[-*_]{3,}\s*$|`{3,}|~{3,}|<(?=[A-Za-z!/?])"
+)
 
 
 def _escape_line(line: str) -> str:
@@ -48,8 +51,14 @@ def sanitize_filename(name: str) -> str:
 
 
 def asset_name(att: Attachment) -> str:
+    """Safe name in assets/. Names changed by sanitizing get a hash of the
+    original, so two different files never end up with the same name."""
     source = Path(att.path.name if att.path else att.name)
-    return sanitize_filename(source.stem).replace(" ", "_") + source.suffix
+    name = sanitize_filename(source.stem).replace(" ", "_") + source.suffix
+    if name != source.name:
+        digest = hashlib.sha1(source.name.encode("utf-8")).hexdigest()[:8]
+        name = f"{Path(name).stem}-{digest}{source.suffix}"
+    return name
 
 
 def _link_text(text: str) -> str:
