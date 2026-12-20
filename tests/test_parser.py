@@ -97,6 +97,29 @@ class ParseEdgeCasesTest(unittest.TestCase):
             result = parse_keep_dir(Path(d))
         self.assertEqual(len(result.invalid), 1)
 
+    def test_null_fields_and_junk_list_items_ignored(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.write(d, "n.json", {"title": "t", "userEditedTimestampUsec": 1, "labels": None,
+                                     "color": None, "textContent": None,
+                                     "annotations": [{"title": "a", "url": "u"}, "junk"]})
+            result = parse_keep_dir(Path(d))
+        note = result.notes[0]
+        self.assertEqual((note.labels, note.color, note.text), ([], "", ""))
+        self.assertEqual(len(note.annotations), 1)
+        self.assertTrue(any("annotations" in w for w in result.warnings))
+
+    def test_uppercase_json_extension_counted(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.write(d, "n.JSON", {"title": "t", "userEditedTimestampUsec": 1})
+            result = parse_keep_dir(Path(d))
+        self.assertEqual((result.json_files, len(result.notes)), (1, 1))
+
+    def test_boolean_timestamp_is_invalid(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.write(d, "n.json", {"title": "t", "userEditedTimestampUsec": True})
+            result = parse_keep_dir(Path(d))
+        self.assertEqual(len(result.invalid), 1)
+
     def test_wrong_typed_field_is_invalid_not_crash(self):
         with tempfile.TemporaryDirectory() as d:
             self.write(d, "n.json", {"title": "t", "userEditedTimestampUsec": 1, "labels": "oops"})

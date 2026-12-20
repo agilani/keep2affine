@@ -1,5 +1,7 @@
 import dataclasses
 import hashlib
+import os
+import stat
 import tempfile
 import unittest
 import zipfile
@@ -62,7 +64,31 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(sorted(plan.assets), ["beach.jpg", "memo.3gp", "whiteboard.png"])
 
 
+    def test_label_folders_avoid_special_and_empty_names(self):
+        by_stem = {n.source.stem: n for n in notes()}
+        a, b = by_stem["plain"], by_stem["labels"]
+        plan = plan_export([dataclasses.replace(a, labels=["archive"]),
+                            dataclasses.replace(b, labels=["☕"])], Options(labels_as="folders"))
+        self.assertEqual(paths(plan), {"archive label/Shopping ideas.md", "Work note.md"})
+
+
 class WriteZipTest(unittest.TestCase):
+    def test_old_attachment_dates_and_file_mode(self):
+        with tempfile.TemporaryDirectory() as d:
+            keep = Path(d, "Keep")
+            keep.mkdir()
+            Path(keep, "old.png").write_bytes(b"x")
+            os.utime(Path(keep, "old.png"), (0, 0))
+            Path(keep, "n.json").write_text(
+                '{"title": "t", "userEditedTimestampUsec": 1, '
+                '"attachments": [{"filePath": "old.png", "mimetype": "image/png"}]}')
+            out = Path(d, "out.zip")
+            write_zip(plan_export(parse_keep_dir(keep).notes, Options()), out)
+            umask = os.umask(0)
+            os.umask(umask)
+            self.assertEqual(stat.S_IMODE(out.stat().st_mode), 0o666 & ~umask)
+            self.assertIn("assets/old.png", zipfile.ZipFile(out).namelist())
+
     def test_zip_contents_and_mtime(self):
         plan = plan_export(notes(), Options())
         with tempfile.TemporaryDirectory() as d:

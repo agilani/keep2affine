@@ -15,6 +15,8 @@ from .parser import Note
 # The zip format stores dates as DOS dates, which only cover these years.
 ZIP_MIN_DATE = (1980, 1, 1, 0, 0, 0)
 ZIP_MAX_DATE = (2107, 12, 31, 23, 59, 58)
+# Folder names the export uses itself; label folders must not merge into them.
+RESERVED_FOLDERS = {"archive", "trash", "assets"}
 
 
 @dataclass
@@ -47,7 +49,11 @@ def _folder(note: Note, options: Options) -> str:
     if note.archived:
         return "Archive"
     if options.labels_as == "folders" and note.labels:
-        return sanitize_filename(note.labels[0])
+        label = note.labels[0]
+        name = sanitize_filename(label)
+        if name == "Untitled" and label.strip().lower() != "untitled":
+            return ""  # nothing usable left in the label name: keep the note at the root
+        return f"{name} label" if name.lower() in RESERVED_FOLDERS else name
     return ""
 
 
@@ -86,7 +92,13 @@ def write_zip(plan: ExportPlan, out_path: Path) -> None:
     fd, tmp = tempfile.mkstemp(dir=out_path.parent, prefix=".keep2affine-", suffix=".zip")
     os.close(fd)
     try:
-        with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        # mkstemp creates the file as 0600; give the zip the user's normal permissions.
+        umask = os.umask(0)
+        os.umask(umask)
+        os.chmod(tmp, 0o666 & ~umask)
+        # strict_timestamps=False clamps attachment dates the zip format cannot store.
+        with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED,
+                             strict_timestamps=False) as zf:
             for name, source in sorted(plan.assets.items()):
                 zf.write(source, f"assets/{name}")
             for entry in plan.entries:

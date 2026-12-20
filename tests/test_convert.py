@@ -5,7 +5,7 @@ from pathlib import Path
 from helpers import SAMPLE_KEEP
 
 from keep2affine.convert import asset_name, convert, note_title, sanitize_filename
-from keep2affine.parser import Attachment, parse_keep_dir
+from keep2affine.parser import Annotation, Attachment, parse_keep_dir
 
 NOTES = {n.source.stem: n for n in parse_keep_dir(SAMPLE_KEEP).notes}
 
@@ -78,6 +78,15 @@ class FileNameTest(unittest.TestCase):
         self.assertEqual(sanitize_filename("☕☕"), "Untitled")
         self.assertEqual(sanitize_filename("..hidden."), "hidden")
 
+    def test_sanitize_windows_reserved_names(self):
+        self.assertEqual(sanitize_filename("CON"), "_CON")
+        self.assertEqual(sanitize_filename("nul.txt"), "_nul.txt")
+        self.assertEqual(sanitize_filename("Console"), "Console")
+
+    def test_sanitize_keeps_combining_marks(self):
+        self.assertEqual(sanitize_filename("हिन्दी"), "हिन्दी")
+        self.assertEqual(sanitize_filename("cafe\u0301"), "caf\u00e9")
+
     def test_sanitize_caps_length(self):
         self.assertEqual(len(sanitize_filename("a" * 300)), 110)
 
@@ -100,6 +109,30 @@ class EscapeTest(unittest.TestCase):
     def body(self, text):
         note = dataclasses.replace(NOTES["plain"], text=text)
         return convert(note)[0].split("\n\n")[2:]
+
+    def test_underscore_break_and_link_definition_escaped(self):
+        self.assertEqual(self.body("_ _ _\n[1]: https://x.com\n[a] b"),
+                         ["\\_ _ _", "\\[1]: https://x.com", "[a] b\n"])
+
+    def test_empty_checklist_items_dropped(self):
+        note = dataclasses.replace(NOTES["checklist"], checklist=[("  ", True), ("a", False)])
+        md = convert(note)[0]
+        self.assertIn("- [ ] a", md)
+        self.assertNotIn("- [x]", md)
+
+    def test_heading_keeps_trailing_hash_and_one_line(self):
+        self.assertTrue(convert(dataclasses.replace(NOTES["plain"], title="Bug #"))[0]
+                        .startswith("# Bug \\#\n"))
+        self.assertTrue(convert(dataclasses.replace(NOTES["plain"], title="a\nb"))[0]
+                        .startswith("# a b\n"))
+
+    def test_awkward_urls_encoded_and_empty_links_dropped(self):
+        note = dataclasses.replace(NOTES["links"], annotations=[
+            Annotation("x", "https://x.com/a b<c>(d"), Annotation("", ""), Annotation("No url", "")])
+        md = convert(note)[0]
+        self.assertIn("- No url\n", md)
+        self.assertIn("- [x](https://x.com/a%20b%3Cc%3E%28d)\n", md)
+        self.assertNotIn("[]()", md)
 
     def test_code_fences_and_html_blocks_escaped(self):
         self.assertEqual(self.body("```\nx\n~~~\n<div>\na < b"),

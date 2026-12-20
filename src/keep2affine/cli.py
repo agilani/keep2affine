@@ -66,6 +66,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         print("Dry run: no zip written.")
     else:
-        write_zip(plan, out)
+        try:
+            write_zip(plan, out)
+        except OSError as exc:
+            print(f"error: could not write {out}: {exc.strerror or exc}", file=sys.stderr)
+            return 1
         print(f"Wrote {out}")
     return 0

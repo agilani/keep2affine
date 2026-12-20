@@ -62,6 +62,12 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("not a directory", err)
 
+    def test_write_error_is_a_clean_message(self):
+        with tempfile.TemporaryDirectory() as d:
+            code, _, err = run(SAMPLE_KEEP, "-o", d)  # a folder, not a file
+        self.assertEqual(code, 1)
+        self.assertIn("error: could not write", err)
+
     def test_refuses_output_inside_input(self):
         code, _, err = run(SAMPLE_KEEP, "-o", SAMPLE_KEEP / "out.zip")
         self.assertEqual(code, 1)

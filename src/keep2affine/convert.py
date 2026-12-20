@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import unicodedata
 from pathlib import Path
 
 from .parser import Attachment, Note
@@ -12,10 +13,14 @@ TITLE_MAX = 60
 FILENAME_MAX = 110  # leaves room for " 999.md" under 120 chars
 
 # Line starts that Markdown would read as structure: heading, quote, bullet,
-# numbered item, thematic break, code fence, HTML block.
+# numbered item, thematic break, code fence, HTML block, link definition.
 _BLOCK_START = re.compile(
-    r"#{1,6}(?=\s|$)|>|[-*+](?=\s|$)|\d+(?=[.)](?:\s|$))|[-*_]{3,}\s*$|`{3,}|~{3,}|<(?=[A-Za-z!/?])"
+    r"#{1,6}(?=\s|$)|>|[-*+](?=\s|$)|\d+(?=[.)](?:\s|$))|([-*_])(?:\s*\1){2,}\s*$"
+    r"|`{3,}|~{3,}|<(?=[A-Za-z!/?])|\[[^\]]+\]:"
 )
+# Names Windows refuses as files, whatever the extension.
+_WINDOWS_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)),
+                     *(f"LPT{i}" for i in range(1, 10))}
 
 
 def _escape_line(line: str) -> str:
@@ -35,7 +40,7 @@ def _date(note_dt) -> str:
 
 def note_title(note: Note) -> str:
     if note.title:
-        return note.title
+        return " ".join(note.title.split())
     candidates = note.text.splitlines() + [text for text, _ in note.checklist]
     for line in candidates:
         if line.strip():
@@ -44,9 +49,14 @@ def note_title(note: Note) -> str:
 
 
 def sanitize_filename(name: str) -> str:
-    kept = "".join(c for c in name if c.isalnum() or c in " ._-")
+    name = unicodedata.normalize("NFC", name)
+    # Keep combining marks too, or scripts like Hindi lose their vowel signs.
+    kept = "".join(c for c in name
+                   if c.isalnum() or c in " ._-" or unicodedata.category(c).startswith("M"))
     kept = " ".join(kept.split()).strip(" .")
     kept = kept[:FILENAME_MAX].rstrip(" .")
+    if kept.split(".")[0].upper() in _WINDOWS_RESERVED:
+        kept = "_" + kept
     return kept or "Untitled"
 
 
@@ -66,7 +76,13 @@ def _link_text(text: str) -> str:
 
 
 def _link_target(url: str) -> str:
-    return f"<{url}>" if any(c in url for c in " ()<>") else url
+    # Percent-encode the characters that would end or break a Markdown link.
+    return "".join(f"%{ord(c):02X}" if c in " ()<>" else c for c in url)
+
+
+def _heading(title: str) -> str:
+    # A trailing "#" run would be read as the heading's closing sequence.
+    return "# " + re.sub(r"(#+)$", r"\\\1", title)
 
 
 def convert(note: Note, asset_prefix: str = "assets/") -> tuple[str, list[Attachment]]:
@@ -77,13 +93,15 @@ def convert(note: Note, asset_prefix: str = "assets/") -> tuple[str, list[Attach
     if note.pinned:
         meta.append("Pinned: true")
 
-    blocks = [f"# {note_title(note)}", " · ".join(meta)]
+    blocks = [_heading(note_title(note)), " · ".join(meta)]
     # One paragraph per line: Markdown would otherwise merge Keep's lines.
     blocks += [_escape_line(line) for line in note.text.splitlines() if line.strip()]
-    if note.checklist:
+    # Empty items are dropped: "- [ ]" with no text is not a task item in Markdown.
+    items = [(" ".join(text.split()), checked) for text, checked in note.checklist]
+    items = [(text, checked) for text, checked in items if text]
+    if items:
         blocks.append("\n".join(
-            f"- [{'x' if checked else ' '}] {_escape_line(' '.join(text.split()))}"
-            for text, checked in note.checklist
+            f"- [{'x' if checked else ' '}] {_escape_line(text)}" for text, checked in items
         ))
 
     used = []
@@ -95,9 +113,14 @@ def convert(note: Note, asset_prefix: str = "assets/") -> tuple[str, list[Attach
         target = asset_prefix + asset_name(att)
         blocks.append(f"![]({target})" if att.is_image else f"[{asset_name(att)}]({target})")
 
-    if note.annotations:
-        blocks.append("Links:\n" + "\n".join(
-            f"- [{_link_text(a.title or a.url)}]({_link_target(a.url)})" for a in note.annotations
-        ))
+    links = []
+    for a in note.annotations:
+        url, title = a.url.strip(), " ".join(a.title.split())
+        if url:
+            links.append(f"- [{_link_text(title or url)}]({_link_target(url)})")
+        elif title:  # nothing to link to: keep the title as text
+            links.append(f"- {_link_text(title)}")
+    if links:
+        blocks.append("Links:\n" + "\n".join(links))
 
     return "\n\n".join(blocks) + "\n", used

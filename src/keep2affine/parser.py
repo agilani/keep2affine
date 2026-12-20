@@ -78,36 +78,46 @@ def _resolve_attachment(keep_dir: Path, name: str) -> Path | None:
     # Takeout sometimes writes "x.jpeg" in the JSON while the file is "x.jpg".
     stem = Path(name).stem
     matches = sorted(p for p in keep_dir.iterdir()
-                     if p.stem == stem and p.suffix != ".json" and _is_local_file(p))
+                     if p.stem == stem and p.suffix.lower() != ".json" and _is_local_file(p))
     return matches[0] if matches else None
 
 
 def _str(data: dict, key: str) -> str:
-    value = data.get(key, "")
+    value = data.get(key)
+    if value is None:  # missing or null: treat as empty
+        return ""
     if not isinstance(value, str):
         raise ValueError(f"{key} is not a string")
     return value
 
 
-def _list(data: dict, key: str) -> list[dict]:
-    value = data.get(key, [])
-    if not isinstance(value, list) or not all(isinstance(i, dict) for i in value):
-        raise ValueError(f"{key} is not a list of objects")
-    return value
+def _is_int(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
 
 
 def _parse_note(path: Path, data: object, keep_dir: Path, warnings: list[str]) -> Note:
     if not isinstance(data, dict):
         raise ValueError("not a JSON object")
     edited = data.get("userEditedTimestampUsec")
-    if not isinstance(edited, int) or not ({"title", "textContent", "listContent"} & data.keys()):
+    if not _is_int(edited) or not ({"title", "textContent", "listContent"} & data.keys()):
         raise ValueError("not a Keep note")
     created = data.get("createdTimestampUsec", edited)
-    if not isinstance(created, int):
+    if not _is_int(created):
         raise ValueError("createdTimestampUsec is not an integer")
 
+    def _list(key: str) -> list[dict]:
+        value = data.get(key)
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            raise ValueError(f"{key} is not a list")
+        items = [i for i in value if isinstance(i, dict)]
+        if len(items) != len(value):
+            warnings.append(f"{path.name}: ignored {len(value) - len(items)} malformed {key} item(s)")
+        return items
+
     attachments = []
-    for item in _list(data, "attachments"):
+    for item in _list("attachments"):
         name = _str(item, "filePath")
         resolved = _resolve_attachment(keep_dir, name)
         if resolved is None:
@@ -118,14 +128,14 @@ def _parse_note(path: Path, data: object, keep_dir: Path, warnings: list[str]) -
         source=path,
         title=_str(data, "title").strip(),
         text=_str(data, "textContent"),
-        checklist=[(_str(i, "text"), bool(i.get("isChecked"))) for i in _list(data, "listContent")],
-        labels=[_str(i, "name") for i in _list(data, "labels")],
+        checklist=[(_str(i, "text"), bool(i.get("isChecked"))) for i in _list("listContent")],
+        labels=[_str(i, "name") for i in _list("labels")],
         trashed=bool(data.get("isTrashed")),
         archived=bool(data.get("isArchived")),
         pinned=bool(data.get("isPinned")),
         color=_str(data, "color"),
         attachments=attachments,
-        annotations=[Annotation(_str(i, "title"), _str(i, "url")) for i in _list(data, "annotations")],
+        annotations=[Annotation(_str(i, "title"), _str(i, "url")) for i in _list("annotations")],
         created=_usec(created),
         edited=_usec(edited),
     )
@@ -134,7 +144,7 @@ def _parse_note(path: Path, data: object, keep_dir: Path, warnings: list[str]) -
 def parse_keep_dir(keep_dir: Path) -> ParseResult:
     result = ParseResult()
     unknown: set[str] = set()
-    for path in sorted(keep_dir.glob("*.json")):
+    for path in sorted(p for p in keep_dir.iterdir() if p.suffix.lower() == ".json"):
         result.json_files += 1
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
