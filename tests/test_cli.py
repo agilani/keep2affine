@@ -73,7 +73,7 @@ class CliTest(unittest.TestCase):
             run(SAMPLE_KEEP, "-o", str(Path(d, "o.zip")))
             zf = zipfile.ZipFile(Path(d, "o.zip"))
             docs = [zf.read(n).decode() for n in zf.namelist() if n.endswith(".md")]
-        pattern = r"#Imported-from-Google-Keep-\d{4}-\d{2}-\d{2}-\d{4}\b"
+        pattern = r"#Imported-from-Google-Keep(?=\s|$)"
         self.assertTrue(docs and all(re.search(pattern, md) for md in docs))
 
     def test_no_import_tag_flag(self):

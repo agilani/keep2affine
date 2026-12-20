@@ -39,7 +39,7 @@ PYTHONPATH=src python3 -m keep2affine examples/Takeout/Keep --dry-run
 | `--labels-as folders` | Also put each note in a folder named after its first label. |
 | `--include-trashed` | Export trashed notes too, into `Trash/`. Skipped by default. |
 | `--skip-archived` | Leave out archived notes. By default they go into `Archive/`. |
-| `--no-import-tag` | Don't add the `Imported from Google Keep - <time>` tag. By default every note gets it (shown as `#Imported-from-Google-Keep-2026-12-20-2207`, same time for the whole run), so one import is easy to find or undo. |
+| `--no-import-tag` | Don't add the `Imported from Google Keep` tag. By default every note gets it (shown as `#Imported-from-Google-Keep`), so imported notes are easy to find. |
 | `--dry-run` | Print the summary, write nothing. |
 | `--verbose` | List every note and its path in the zip. |
 
@@ -52,7 +52,7 @@ unreadable files are listed as warnings.
 ```markdown
 # Groceries
 
-Created: 2024-03-02 · Edited: 2024-05-11 · Tags: #Home #Imported-from-Google-Keep-2026-12-20-2207 · Pinned: true
+Created: 2024-03-02 · Edited: 2024-05-11 · Tags: #Home #Imported-from-Google-Keep · Pinned: true
 
 - [x] milk
 - [ ] eggs
