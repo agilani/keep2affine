@@ -130,6 +130,29 @@ PYTHONPATH=src python3 -m keep2affine examples/Takeout/Keep --dry-run   # run fr
 
 `examples/Takeout/Keep/` is a fake export used by the tests. Never commit a real export.
 
+## Disclaimer
+
+This software is provided "as is", without warranty of any kind, express or
+implied. To the fullest extent permitted by law, the author accepts no
+responsibility or liability for any loss of data, damage, or other harm arising
+from the use of, or inability to use, this tool, including but not limited to
+lost, altered or incorrectly imported notes. You use it entirely at your own
+risk. Keep your original Google Takeout export and back up your AFFiNE
+workspace before importing. See [LICENSE](LICENSE) for the full terms.
+
+keep2affine is an independent project. It is not affiliated with, endorsed by,
+or supported by Google or the AFFiNE project. Google Keep and Google Takeout
+are trademarks of Google LLC; AFFiNE is a trademark of its respective owner.
+
+## AI disclosure
+
+This tool was written with the help of Claude, an AI model made by Anthropic,
+used through Claude Code. Claude wrote most of the code, tests and
+documentation under the author's direction; the author set the requirements,
+made the design decisions and tested the result on a real export. The code is
+covered by an automated test suite, but like any software it may contain
+errors. Please review it and report issues on GitHub.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
