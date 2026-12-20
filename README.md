@@ -7,28 +7,52 @@ touching AFFiNE itself.
 
 Python 3.10+, standard library only. The input folder is only read, never changed.
 
-## 1. Export your notes from Google
+## 1. Install
 
-1. Go to <https://takeout.google.com>, click **Deselect all**, tick **Keep**, and create the export.
-2. Download and unzip it. You need the `Takeout/Keep/` folder: one `.json` per
-   note plus image and audio files.
-
-## 2. Run the tool
+You need Python 3.10 or newer (`python3 --version`). Then install the
+`keep2affine` command straight from GitHub with one of:
 
 ```sh
-# from this folder, no install needed
-PYTHONPATH=src python3 -m keep2affine ~/Downloads/Takeout/Keep -o keep.zip
+uv tool install git+https://github.com/agilani/keep2affine     # uv
+pipx install git+https://github.com/agilani/keep2affine         # pipx
+pip install git+https://github.com/agilani/keep2affine          # plain pip
+```
 
-# or install the command
-uv tool install .        # or: pip install .
+Check it works: `keep2affine --version`.
+
+## 2. Export your notes from Google
+
+1. Go to <https://takeout.google.com>, click **Deselect all**, tick **Keep**, and create the export.
+2. Download the zip(s) when Google emails you. Large exports come as several
+   zips (`takeout-...-001.zip`, `takeout-...-002.zip`): unzip them all into the
+   **same** folder.
+3. Unzip by double-clicking the file (Finder or Windows Explorer). On macOS the
+   command-line `unzip` can fail on notes with accented or emoji titles; Finder
+   does not.
+4. You need the `Takeout/Keep/` folder: one `.json` per note plus image and audio files.
+
+## 3. Run the tool
+
+```sh
 keep2affine ~/Downloads/Takeout/Keep -o keep.zip
 ```
 
-Try it on the fake sample export first:
+On Windows: `keep2affine %USERPROFILE%\Downloads\Takeout\Keep -o keep.zip`.
 
-```sh
-PYTHONPATH=src python3 -m keep2affine examples/Takeout/Keep --dry-run
+It prints a summary. Converted plus skipped always equals notes found, so
+nothing is lost silently:
+
+```text
+Notes found:        100
+Converted:          100
+Skipped:            0 (trashed 0, archived 0, invalid 0)
+Attachments copied: 10
+Warnings:           0
+Wrote /Users/you/keep.zip
 ```
+
+Warnings list missing attachments and files that are not Keep notes. Use
+`--dry-run` to see the summary without writing anything.
 
 ### Options
 
@@ -42,10 +66,6 @@ PYTHONPATH=src python3 -m keep2affine examples/Takeout/Keep --dry-run
 | `--no-import-tag` | Don't add the `Imported from Google Keep` tag. By default every note gets it (shown as `#Imported-from-Google-Keep`), so imported notes are easy to find. |
 | `--dry-run` | Print the summary, write nothing. |
 | `--verbose` | List every note and its path in the zip. |
-
-The summary accounts for every `.json` file: converted + skipped (trashed,
-archived, invalid) always equals notes found. Missing attachments and
-unreadable files are listed as warnings.
 
 ### What a note looks like
 
@@ -69,14 +89,28 @@ Links:
 - Images are embedded; other attachments (audio) become links. All files go in `assets/`.
 - The zip entry's date is the note's last-edited date.
 
-## 3. Import into AFFiNE
+## 4. Import into AFFiNE
 
-1. In your workspace open **All docs**, then the import option (under the **New page** menu in some versions).
-2. Choose **Markdown** (the zip/with-media variant) and upload a **small test zip first**.
-3. Check headings, checkboxes, images and links.
-4. If it looks right, import the full zip. For a very large export, run the tool
-   once per label (or split the zip) and import in batches.
-5. If AFFiNE doesn't pick up the `Tags:` line or folders, re-apply tags or collections in AFFiNE.
+1. **Make a small test zip first.** Copy about 20 notes into a new folder: each
+   note's `.json` file plus the image files it uses (mix in a checklist and a
+   note with an image). Run the tool on that folder: `keep2affine test-notes -o test.zip`.
+2. In your workspace open **All docs**, then the import option (under the **New page** menu in some versions).
+3. Choose **Markdown** (the zip/with-media variant) and upload `test.zip`.
+4. Check headings, checkboxes, images and links.
+5. If it looks right, import the full zip. If AFFiNE struggles with a very large
+   zip, run the tool on a few smaller folders of notes and import them one by one.
+6. Every imported note has the tag `#Imported-from-Google-Keep`, so you can find
+   them all in AFFiNE. If AFFiNE doesn't pick up the `Tags:` line or folders,
+   re-apply tags or collections in AFFiNE.
+
+## Troubleshooting
+
+| Message | What to do |
+|---|---|
+| `error: ... is not a directory` | Point the tool at the `Takeout/Keep` folder itself, not the zip or `Takeout/`. |
+| `error: the output zip must not be inside the input folder` | Write the zip somewhere else, e.g. `-o ~/keep.zip`. |
+| `attachment not found` warning | The image is missing from the export; the note gets a `(missing attachment: ...)` line. Check all Takeout zips were unzipped into the same folder. |
+| `invalid note` warning | That `.json` file is not a Keep note or is damaged; it is counted as skipped. |
 
 ## Known limitations
 
@@ -89,7 +123,9 @@ Links:
 ## Development
 
 ```sh
+git clone https://github.com/agilani/keep2affine && cd keep2affine
 python3 -m unittest discover -s tests
+PYTHONPATH=src python3 -m keep2affine examples/Takeout/Keep --dry-run   # run from source
 ```
 
 `examples/Takeout/Keep/` is a fake export used by the tests. Never commit a real export.
